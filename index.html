@@ -131,6 +131,16 @@ input.in{width:min(86vw,320px);padding:10px;font-size:26px;text-align:center;let
   #pitchTypes{top:46%}
   #runBtns{gap:5px}#runBtns .btn{padding:6px 9px;font-size:12px}
 }
+/* polish */
+#score,#info{background:linear-gradient(160deg,#16305ccc,#0a1830d8);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid #ffffff40;box-shadow:0 4px 14px #0007,inset 0 1px 0 #ffffff30}
+#vs{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 8px 30px #000a,0 0 22px #f2c14e55}
+.btn{box-shadow:0 3px 0 #000a,0 6px 14px #0006;transition:transform .08s,background .15s}
+.mbtn{transition:transform .1s,filter .15s;box-shadow:0 4px 0 #000a,0 8px 18px #0005}.mbtn:hover{filter:brightness(1.12)}
+.mbtn.gold{box-shadow:0 4px 0 #6a4a00,0 0 18px #f2c14e66}
+.panel{background:radial-gradient(ellipse at 50% -10%,#2a66c4cc,#0b1e3af4 65%),repeating-linear-gradient(90deg,#ffffff08 0 40px,#0000 40px 80px);animation:pfade .3s ease-out}
+@keyframes pfade{from{opacity:0}to{opacity:1}}
+.card,.stage{box-shadow:0 4px 12px #0006}
+.logo{text-shadow:0 0 22px #4da3ff,0 0 6px #4da3ff88,0 4px 0 #000}
 </style>
 </head>
 <body>
@@ -782,13 +792,17 @@ function cpuDecide(role,ti,ctx){
 const canvas=$('c'),zcv=$('zone');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
-renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x7ab6ea);
 scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;
 const camera=new THREE.PerspectiveCamera(40,16/9,.1,500);
+const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{top:{value:new THREE.Color(0x3a82d6)},mid:{value:new THREE.Color(0x9cc9f0)},hor:{value:new THREE.Color(0xe8f1f6)}},
+  vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform vec3 top,mid,hor;varying vec3 vP;void main(){float h=clamp(normalize(vP).y,0.,1.);vec3 c=mix(hor,mid,smoothstep(0.,.18,h));c=mix(c,top,smoothstep(.15,.75,h));gl_FragColor=vec4(c,1.);}'});
+const skyDome=new THREE.Mesh(new THREE.SphereGeometry(400,24,12),skyMat);skyDome.renderOrder=-10;skyDome.frustumCulled=false;scene.add(skyDome);
 const hemi=new THREE.HemisphereLight(0xffffff,0x6a8a50,1.0);scene.add(hemi);
-const sunL=new THREE.DirectionalLight(0xffffff,1.8);sunL.position.set(30,60,50);sunL.target.position.set(0,0,6);scene.add(sunL,sunL.target);
-sunL.castShadow=true;sunL.shadow.mapSize.set(2048,2048);Object.assign(sunL.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:10,far:160});sunL.shadow.bias=-.0004;sunL.shadow.normalBias=.03;
+const sunL=new THREE.DirectionalLight(0xfff1dc,1.8);sunL.position.set(30,60,50);sunL.target.position.set(0,0,6);scene.add(sunL,sunL.target);
+sunL.castShadow=true;sunL.shadow.mapSize.set(2048,2048);Object.assign(sunL.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:10,far:160});sunL.shadow.radius=3;sunL.shadow.bias=-.0004;sunL.shadow.normalBias=.03;
 /* 人物の肌・髪の個性 */
 const SKINS=[0xe2c2aa,0xd1a88e,0xc9967a,0xb98466,0xeacbb4,0xa77558],HAIRS=[0x2a2018,0x524238,0x1a1612,0x6a4a30,0x3a2e26,0x8a6a40,0x14110e];
 function tintModel(g,card){
@@ -848,14 +862,16 @@ const ballTex=(()=>{const c=document.createElement('canvas');c.width=128;c.heigh
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
 const ballMesh=new THREE.Mesh(new THREE.SphereGeometry(.1,18,14),new THREE.MeshStandardMaterial({map:ballTex,roughness:.55}));ballMesh.castShadow=true;ballMesh.visible=false;scene.add(ballMesh);
 const ballShadow=new THREE.Mesh(new THREE.CircleGeometry(.22,12),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.4,depthWrite:false}));ballShadow.rotation.x=-Math.PI/2;ballShadow.visible=false;scene.add(ballShadow);
-const trail=[];for(let i=0;i<14;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.07,6,5),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0}));m.visible=false;scene.add(m);trail.push(m);}
+const trail=[];for(let i=0;i<14;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.07,6,5),new THREE.MeshBasicMaterial({color:0xfff4d0,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));m.visible=false;scene.add(m);trail.push(m);}
 function setBall(x,y,v,vis=true){ballMesh.rotation.x+=.5;ballMesh.rotation.z+=.3;ballMesh.visible=vis;ballMesh.position.set(x,y,sceneZ(v));ballShadow.visible=vis&&y>.15;ballShadow.position.set(x,.06,sceneZ(v));const s=clamp(1-y*.012,.4,1);ballShadow.scale.setScalar(s);}
 /* ---------- ワールド構築 ---------- */
 const V={park:-1,stadium:null,actors:{},fielders:{},runners:new Map(),batter:null,pitcher:null,catcher:null,teams:null,off:0,def:1,view:'bat',mode:'idle',bc:null,pitchStart:0,pitch:null,swingShown:false,st:null,local:{pitch:[],bat:[],run:[],field:[]},lookT:new THREE.Vector3(0,1,8),myTeam:0};
 function buildPark(i){
   if(V.park===i)return;if(V.stadium)scene.remove(V.stadium);V.park=i;
   V.stadium=STAD[i].clone();V.stadium.traverse(o=>{if(o.isMesh)o.receiveShadow=true;});scene.add(V.stadium);
-  scene.background=new THREE.Color(i===1?0x1a2438:0x7ab6ea);scene.fog=i===1?null:new THREE.Fog(0x9cc6ec,170,520);hemi.intensity=i===1?.9:1.0;sunL.intensity=i===1?1.2:1.8;
+  scene.background=new THREE.Color(i===1?0x1a2438:0x7ab6ea);scene.fog=i===1?null:new THREE.Fog(0xcfe2f0,170,520);
+  if(i===1){skyMat.uniforms.top.value.set(0x070d1c);skyMat.uniforms.mid.value.set(0x182a4a);skyMat.uniforms.hor.value.set(0x3a4a6a);}
+  else{skyMat.uniforms.top.value.set(i===2?0x2f6fc4:0x3a82d6);skyMat.uniforms.mid.value.set(0x9cc9f0);skyMat.uniforms.hor.value.set(i===2?0xf4e6c8:0xe8f1f6);}hemi.intensity=i===1?.9:1.0;sunL.intensity=i===1?1.2:1.8;
 }
 function setupHalf(off){
   const T=V.teams;V.off=off;V.def=1-off;
@@ -967,7 +983,7 @@ function ballUpdate(now){
     setBall(pos.x,pos.y,pos.v);return;}
   const q=ballPathAt(bc.ball.path,Math.min(t,bc.ball.path[bc.ball.path.length-1].t));
   setBall(q.x,q.y,q.v);
-  const tr=trail;for(let i=0;i<tr.length;i++){const qq=ballPathAt(bc.ball.path,Math.max(0,t-(i+1)*.045));tr[i].visible=t<bc.ball.landT+.2&&bc.ball.apex>3;tr[i].position.set(qq.x,qq.y,sceneZ(qq.v));tr[i].material.opacity=.45*(1-i/tr.length);}
+  const tr=trail;for(let i=0;i<tr.length;i++){const qq=ballPathAt(bc.ball.path,Math.max(0,t-(i+1)*.045));tr[i].visible=t<bc.ball.landT+.2&&bc.ball.apex>3;tr[i].position.set(qq.x,qq.y,sceneZ(qq.v));tr[i].material.opacity=.6*(1-i/tr.length);tr[i].scale.setScalar(1.25-i/tr.length*.8);}
   if(bc.cut!==null&&t>=bc.cut&&!bc.hold){bc.hold={x:bc.holdPos.x,v:bc.holdPos.v};bc.holdT=bc.cut;}
 }
 function hideTrail(){for(const m of trail)m.visible=false;}
@@ -1271,7 +1287,7 @@ function loop(){
   if(window.NOLOOP)return;
   updTW(dt);ballUpdate(NOW());updCamera(dt);
   if(camShake>0){camera.position.x+=(Math.random()-.5)*camShake;camera.position.y+=(Math.random()-.5)*camShake;camShake=Math.max(0,camShake-dt*1.5);}
-  if(!window.NOREND)renderer.render(scene,camera);drawOverlay();
+  skyDome.position.copy(camera.position);if(!window.NOREND)renderer.render(scene,camera);drawOverlay();
 }
 function resize(){renderer.setSize(innerWidth,innerHeight,false);if(UI.mode==='pitch')layoutWidget();}
 addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,200));
